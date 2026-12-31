@@ -9,7 +9,7 @@ require("config.pack") -- build hooks + :Pack* commands; must run before any vim
 require("config.keymaps")
 require("config.autocmds")
 
--- Built-in optional plugins shipped with Neovim 0.12 (no download).
+-- Built-in optional plugins shipped with Neovim (no download).
 vim.cmd.packadd("nvim.undotree") -- :Undotree
 vim.cmd.packadd("nvim.difftool") -- :DiffTool <left> <right>, nvim -d dir1 dir2
 
@@ -23,11 +23,11 @@ local function load(mods)
 end
 
 -- Needed before the first screen is drawn. Order matters: colorscheme first.
-load({ "colorscheme", "snacks", "ui", "treesitter", "completion", "lsp", "formatting", "git" })
+load({ "colorscheme", "snacks", "ui", "treesitter", "completion", "lsp", "lang", "formatting", "git" })
 
 -- Everything else loads right after the UI appears.
 local function load_deferred()
-  load({ "linting", "editor", "explorer", "ai", "dap", "tools" })
+  load({ "linting", "editor", "explorer", "ai", "tools" })
   vim.g.deferred_plugins_loaded = true
 end
 local headless = vim.list_contains(vim.v.argv, "--headless")

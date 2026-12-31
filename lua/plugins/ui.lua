@@ -138,7 +138,6 @@ wk.add({
   { "<leader>a", group = "ai" },
   { "<leader>b", group = "buffer" },
   { "<leader>c", group = "code / conflict" },
-  { "<leader>d", group = "debug" },
   { "<leader>f", group = "find" },
   { "<leader>g", group = "git" },
   { "<leader>h", group = "hunks" },

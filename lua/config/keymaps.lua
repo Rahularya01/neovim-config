@@ -2,7 +2,13 @@
 local map = vim.keymap.set
 
 map("i", "jk", "<Esc>", { desc = "Exit insert" })
-map("n", "<Esc>", "<cmd>nohlsearch<cr><Esc>", { desc = "Clear search highlight" })
+-- <C-l> is window-right below, which shadows 0.13's built-in "clear multicursors"
+-- (CTRL-L), so <Esc> clears them too. Add cursors with Q / <C-LeftMouse> / zq.
+local mcursor_ns = vim.api.nvim_create_namespace("nvim.multicursor")
+map("n", "<Esc>", function()
+  vim.api.nvim_buf_clear_namespace(0, mcursor_ns, 0, -1)
+  vim.cmd.nohlsearch()
+end, { desc = "Clear search highlight / multicursors" })
 
 -- Save / close (Cursor: ctrl+s, ctrl+x)
 map({ "n", "i", "x", "s" }, "<C-s>", "<cmd>write<cr><Esc>", { desc = "Save file" })

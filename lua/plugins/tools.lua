@@ -1,4 +1,4 @@
--- External tools (LSP servers, formatters, linters, debug adapters), installed
+-- External tools (LSP servers, formatters, linters), installed
 -- by Mason at EXACT versions. Pinned versions are enforced: if an installed
 -- tool drifts, it is reinstalled at the pinned version. auto_update is off, so
 -- nothing is upgraded without editing this file.
@@ -29,6 +29,7 @@ require("mason-tool-installer").setup({
     pin("gopls", "v0.23.0"),
     pin("rust-analyzer", "2026-09-21"),
     pin("clangd", "23.1.0"),
+    pin("neocmakelsp", "v0.11.1"),
     pin("bash-language-server", "5.8.1"),
     pin("dockerfile-language-server", "0.15.0"),
     pin("docker-compose-language-service", "1.0.0"),
@@ -47,8 +48,6 @@ require("mason-tool-installer").setup({
     pin("hadolint", "v2.15.1"),
     pin("golangci-lint", "v2.14.0"),
     pin("markdownlint-cli2", "0.23.3"),
-    -- Debug adapters (plugins/dap.lua)
-    pin("js-debug-adapter", "v1.140.0"),
   },
 })
 

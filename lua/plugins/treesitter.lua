@@ -9,13 +9,17 @@ vim.pack.add({
 local parsers = {
   "bash",
   "c",
+  "cmake",
   "cpp",
   "css",
   "diff",
   "dockerfile",
+  "doxygen",
   "go",
   "gomod",
   "gosum",
+  "gotmpl",
+  "gowork",
   "graphql",
   "html",
   "javascript",
@@ -27,7 +31,9 @@ local parsers = {
   "luap",
   "markdown",
   "markdown_inline",
+  "printf",
   "prisma",
+  "ron",
   "python",
   "query",
   "regex",
@@ -50,15 +56,20 @@ local parsers = {
 }
 require("nvim-treesitter").install(parsers)
 
--- Highlight / indent via treesitter for any filetype that has a parser.
+-- Highlight via treesitter for any filetype that has a parser. Treesitter
+-- indent is experimental; Neovim's own indent scripts are better for these.
+local builtin_indent = { c = true, cpp = true, go = true, rust = true, python = true, yaml = true, markdown = true }
 vim.api.nvim_create_autocmd("FileType", {
   group = vim.api.nvim_create_augroup("user_treesitter", { clear = true }),
   callback = function(ev)
-    local lang = vim.treesitter.language.get_lang(vim.bo[ev.buf].filetype)
+    local ft = vim.bo[ev.buf].filetype
+    local lang = vim.treesitter.language.get_lang(ft)
     if not lang or not pcall(vim.treesitter.start, ev.buf, lang) then
       return
     end
-    vim.bo[ev.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+    if not builtin_indent[ft] then
+      vim.bo[ev.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+    end
   end,
 })
 

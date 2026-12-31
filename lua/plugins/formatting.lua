@@ -2,23 +2,42 @@ local gh = require("config.pack").gh
 vim.pack.add({ gh("stevearc/conform.nvim") })
 
 local web = { "prettierd", "prettier", stop_after_first = true }
+-- Projects with a Biome config get Biome (from node_modules/.bin); others Prettier.
+local function biome_or_web(buf)
+  if vim.fs.root(buf, { "biome.json", "biome.jsonc" }) then
+    return { "biome" }
+  end
+  return web
+end
+
+-- ESLint auto-fixes, run synchronously before the formatter so it has the last word.
+local function eslint_fix(buf)
+  local client = vim.lsp.get_clients({ bufnr = buf, name = "eslint" })[1]
+  if not client then
+    return
+  end
+  client:request_sync("workspace/executeCommand", {
+    command = "eslint.applyAllFixes",
+    arguments = { { uri = vim.uri_from_bufnr(buf), version = vim.lsp.util.buf_versions[buf] } },
+  }, 1000, buf)
+end
 
 require("conform").setup({
   formatters_by_ft = {
     lua = { "stylua" },
-    javascript = web,
-    javascriptreact = web,
-    typescript = web,
-    typescriptreact = web,
+    javascript = biome_or_web,
+    javascriptreact = biome_or_web,
+    typescript = biome_or_web,
+    typescriptreact = biome_or_web,
     vue = web,
     svelte = web,
     astro = web,
-    css = web,
+    css = biome_or_web,
     scss = web,
     less = web,
     html = web,
-    json = web,
-    jsonc = web,
+    json = biome_or_web,
+    jsonc = biome_or_web,
     json5 = web,
     yaml = web,
     markdown = web,
@@ -41,6 +60,7 @@ require("conform").setup({
     if vim.g.autoformat == false or vim.b[buf].autoformat == false then
       return
     end
+    eslint_fix(buf)
     return { timeout_ms = 1500 }
   end,
 })

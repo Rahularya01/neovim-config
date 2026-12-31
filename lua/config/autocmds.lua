@@ -7,7 +7,7 @@ local autocmd = vim.api.nvim_create_autocmd
 autocmd("TextYankPost", {
   group = augroup("yank"),
   callback = function()
-    vim.hl.on_yank({ timeout = 200 })
+    vim.hl.hl_op({ timeout = 200 }) -- vim.hl.on_yank() is deprecated in 0.13
   end,
 })
 
