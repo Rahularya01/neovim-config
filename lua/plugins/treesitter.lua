@@ -4,6 +4,7 @@ vim.pack.add({
   { src = gh("nvim-treesitter/nvim-treesitter-textobjects"), version = "main" },
   gh("windwp/nvim-ts-autotag"),
   gh("folke/ts-comments.nvim"),
+  gh("nvim-treesitter/nvim-treesitter-context"),
 })
 
 local parsers = {
@@ -108,3 +109,15 @@ end
 -- editor.linkedEditing / auto-rename-tag
 require("nvim-ts-autotag").setup({ opts = { enable_close = true, enable_rename = true } })
 require("ts-comments").setup()
+
+-- editor.stickyScroll: keep the enclosing function / class visible at the top
+require("treesitter-context").setup({ max_lines = 3, multiline_threshold = 1 })
+Snacks.toggle({
+  name = "Sticky scroll",
+  get = function()
+    return require("treesitter-context").enabled()
+  end,
+  set = function(on)
+    require("treesitter-context")[on and "enable" or "disable"]()
+  end,
+}):map("<leader>ut")

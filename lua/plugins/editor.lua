@@ -10,7 +10,8 @@ vim.pack.add({
 local map = vim.keymap.set
 
 -- Jump (Cursor: vim.sneak) ------------------------------------------------------
-require("flash").setup({ modes = { search = { enabled = false }, char = { jump_labels = true } } })
+-- No jump labels on f/t: they swallow the operator typed next (fdciw, fddw, …).
+require("flash").setup({ modes = { search = { enabled = false }, char = { jump_labels = false } } })
 map({ "n", "x", "o" }, "s", function()
   require("flash").jump()
 end, { desc = "Flash" })

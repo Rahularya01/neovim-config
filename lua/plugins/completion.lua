@@ -5,6 +5,8 @@ vim.pack.add({
   gh("rafamadriz/friendly-snippets"),
 })
 
+local js = { "javascript", "javascriptreact", "typescript", "typescriptreact", "vue" }
+
 require("blink.cmp").setup({
   keymap = {
     preset = "enter",
@@ -12,17 +14,19 @@ require("blink.cmp").setup({
     ["<C-j>"] = { "select_next", "fallback" },
     ["<C-k>"] = { "select_prev", "fallback_to_mappings" },
     -- Tab: accept Copilot ghost text first, then a next edit suggestion, then
-    -- snippet jump, then a real tab. Copilot loads after startup (init.lua).
+    -- snippet jump, then a real tab.
+    -- Copilot loads after startup (init.lua).
     ["<Tab>"] = {
-      function()
-        return vim.lsp.inline_completion.get()
-      end,
       function(cmp)
-        if vim.b.nes_state then
-          cmp.hide()
-          local nes = require("copilot-lsp.nes")
-          return nes.apply_pending_nes() and nes.walk_cursor_end_edit()
+        if not vim.g.loaded_copilot then
+          return
         end
+        local keys = vim.fn["copilot#Accept"]("")
+        if keys ~= "" then
+          cmp.hide()
+          return keys
+        end
+        return require("sidekick").nes_jump_or_apply()
       end,
       "snippet_forward",
       "fallback",
@@ -31,7 +35,15 @@ require("blink.cmp").setup({
   },
   appearance = { nerd_font_variant = "mono" },
   completion = {
-    accept = { auto_brackets = { enabled = true } },
+    accept = {
+      auto_brackets = {
+        enabled = true,
+        -- JS/TS: insert the name only; functions are often passed, not called
+        -- (onClick={save}). Typing ( still adds the closing one.
+        kind_resolution = { blocked_filetypes = js },
+        semantic_token_resolution = { blocked_filetypes = vim.list_extend({ "java" }, js) },
+      },
+    },
     list = { selection = { preselect = true, auto_insert = false } },
     menu = {
       border = "rounded",

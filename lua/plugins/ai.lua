@@ -1,43 +1,52 @@
--- Copilot (Cursor: github.copilot.enable). One client, copilot-lsp's `copilot_ls`,
--- running the Mason-pinned copilot-language-server (plugins/tools.lua): Neovim's
--- built-in inline completion for ghost text, copilot-lsp for next edit
--- suggestions. Prompts for GitHub sign-in on first use.
-
+-- Copilot ghost text (Cursor: github.copilot.enable). :Copilot setup signs in,
+-- :Copilot status checks it, :Copilot panel lists alternatives.
+-- Insert mode: <Tab> accept (completion.lua), <M-Right> accept word, <M-C-Right>
+-- accept line, <M-]> / <M-[> next / previous, <M-\> suggest now, <C-]> dismiss.
 local gh = require("config.pack").gh
-vim.pack.add({ gh("copilotlsp-nvim/copilot-lsp") })
 
--- Cursor: copilot disabled for plaintext / markdown / scminput
-local disabled_ft = { text = true, markdown = true, gitcommit = true }
-vim.lsp.config("copilot_ls", {
-  root_dir = function(buf, on_dir)
-    if not disabled_ft[vim.bo[buf].filetype] then
-      on_dir(vim.uv.cwd())
-    end
-  end,
+-- Supply chain: run the Mason-pinned server (plugins/tools.lua). By default
+-- copilot.vim downloads the latest 1.x with npx at startup.
+vim.g.copilot_command = "copilot-language-server"
+vim.g.copilot_no_tab_map = true
+-- Cursor: copilot disabled for plaintext / markdown (gitcommit is off by default)
+vim.g.copilot_filetypes = { text = false, markdown = false }
+local root = vim.fs.root(vim.fn.getcwd(), ".git")
+if root then
+  vim.g.copilot_workspace_folders = { root } -- project context for suggestions
+end
+
+vim.pack.add({
+  { src = gh("github/copilot.vim"), version = vim.version.range("1.*") },
+  { src = gh("folke/sidekick.nvim"), version = vim.version.range("2.*") },
 })
-require("plugins.lsp").enable_installed() -- copilot_ls's config exists only now
 
--- Ghost text; <Tab> accepts via completion.lua.
-vim.lsp.inline_completion.enable(true)
+-- This module loads after startup, so copilot.vim missed VimEnter and the
+-- initial buffer's FileType.
+vim.fn["copilot#Init"]()
+vim.fn["copilot#OnFileType"]()
+
+-- Next edit suggestions, over copilot.vim's client: after an edit, Copilot shows
+-- a diff of related changes elsewhere in the file. Normal-mode <Tab> jumps to it,
+-- then applies it; <Esc> dismisses. Insert-mode <Tab> is in completion.lua.
+require("sidekick").setup({
+  copilot = { status = { enabled = false } }, -- copilot.vim handles status
+})
+vim.keymap.set("n", "<Tab>", function()
+  if not require("sidekick").nes_jump_or_apply() then
+    return "<Tab>"
+  end
+end, { expr = true, desc = "Next edit: jump / apply" })
+
 Snacks.toggle({
   name = "Copilot",
   get = function()
-    return vim.lsp.inline_completion.is_enabled()
+    return vim.g.copilot_enabled ~= 0
   end,
   set = function(on)
-    vim.lsp.inline_completion.enable(on)
+    vim.cmd.Copilot(on and "enable" or "disable")
+    require("sidekick.nes").enable(on)
   end,
 }):map("<leader>ug")
-
--- Next edit suggestions: normal-mode <Tab> jumps to the edit, then applies it
--- and moves to its end. Insert-mode <Tab> is in completion.lua.
-vim.keymap.set("n", "<Tab>", function()
-  if not vim.b.nes_state then
-    return "<Tab>"
-  end
-  local nes = require("copilot-lsp.nes")
-  local _ = nes.walk_cursor_start_edit() or (nes.apply_pending_nes() and nes.walk_cursor_end_edit())
-end, { expr = true, desc = "Next edit: jump / apply" })
 
 -- tether.nvim: editor context for Claude Code, Gemini CLI, and Codex. Local
 -- checkout, so edits in the repo are live on the next :restart.

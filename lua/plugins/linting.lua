@@ -1,15 +1,23 @@
 local gh = require("config.pack").gh
 vim.pack.add({ gh("mfussenegger/nvim-lint") })
 
--- JS/TS use the eslint LSP and Python uses ruff LSP; nvim-lint covers the rest.
+-- JS/TS use the eslint LSP, Python the ruff LSP, and shell scripts bashls (which
+-- runs shellcheck itself); nvim-lint covers the rest.
 local lint = require("lint")
 lint.linters_by_ft = {
   go = { "golangcilint" },
-  sh = { "shellcheck" },
-  bash = { "shellcheck" },
   dockerfile = { "hadolint" },
   markdown = { "markdownlint-cli2" },
 }
+
+-- gopls already reports compile errors, vet and staticcheck, live and with fixes.
+local gopls_covers = { typecheck = true, govet = true, staticcheck = true }
+local golangci_parser = lint.linters.golangcilint.parser
+lint.linters.golangcilint.parser = function(...)
+  return vim.tbl_filter(function(d)
+    return not gopls_covers[d.source]
+  end, golangci_parser(...))
+end
 
 local function try_lint()
   -- Skip linters that aren't installed yet (mason may still be fetching them).

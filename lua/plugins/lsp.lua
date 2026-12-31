@@ -1,4 +1,5 @@
 local gh = require("config.pack").gh
+local actions = require("config.code_actions")
 local M = {}
 vim.pack.add({
   gh("neovim/nvim-lspconfig"), -- server defaults in lsp/*.lua, consumed by vim.lsp.enable()
@@ -33,8 +34,10 @@ vim.lsp.config("lua_ls", {
 local ts_settings = {
   preferGoToSourceDefinition = true,
   updateImportsOnFileMove = { enabled = "always" },
-  preferences = { includePackageJsonAutoImports = "off" },
-  suggest = { completeFunctionCalls = true, autoImports = true },
+  -- Suggest imports from every package in package.json, not only ones already used.
+  preferences = { includePackageJsonAutoImports = "auto" },
+  -- Accepting a function inserts its name only, not `useState(initialState)`.
+  suggest = { completeFunctionCalls = false, autoImports = true },
   inlayHints = {
     parameterNames = { enabled = "literals" },
     variableTypes = { enabled = false },
@@ -42,8 +45,10 @@ local ts_settings = {
   },
 }
 vim.lsp.config("vtsls", {
+  handlers = { ["textDocument/publishDiagnostics"] = actions.on_ts_diagnostics },
+  -- VSCode telemetry hook sent with every organize imports; nothing to do.
+  commands = { ["_typescript.didOrganizeImports"] = function() end },
   settings = {
-    complete_function_calls = true,
     vtsls = {
       enableMoveToFileCodeAction = true,
       autoUseWorkspaceTsdk = true,
@@ -131,7 +136,7 @@ vim.lsp.config("gopls", {
   settings = {
     gopls = {
       gofumpt = true,
-      usePlaceholders = true,
+      usePlaceholders = false, -- don't fill in argument names on accept
       completeUnimported = true,
       staticcheck = true,
       semanticTokens = true,
@@ -153,7 +158,16 @@ vim.lsp.config("gopls", {
 })
 
 vim.lsp.config("basedpyright", {
-  settings = { basedpyright = { analysis = { typeCheckingMode = "standard" } } },
+  settings = {
+    basedpyright = {
+      disableOrganizeImports = true, -- ruff does it
+      analysis = { typeCheckingMode = "standard" },
+    },
+  },
+})
+-- Undefined names: basedpyright already reports them. Added to the project's own ignores.
+vim.lsp.config("ruff", {
+  init_options = { settings = { lint = { ignore = { "F821" } } } },
 })
 
 vim.lsp.config("clangd", {
@@ -165,11 +179,11 @@ vim.lsp.config("clangd", {
     "--clang-tidy",
     "--header-insertion=iwyu",
     "--completion-style=detailed",
-    "--function-arg-placeholders",
+    "--function-arg-placeholders=0",
     "--fallback-style=llvm",
     "--pch-storage=memory",
   },
-  init_options = { usePlaceholders = true, completeUnimported = true, clangdFileStatus = true },
+  init_options = { usePlaceholders = false, completeUnimported = true, clangdFileStatus = true },
 })
 
 -- Enable servers ---------------------------------------------------------------
@@ -197,7 +211,6 @@ M.servers = {
   "marksman",
   "taplo",
   "prismals",
-  "copilot_ls", -- config comes from copilot-lsp, added in plugins/ai.lua
 }
 
 function M.enable_installed()
@@ -235,26 +248,16 @@ vim.api.nvim_create_autocmd("LspAttach", {
       Snacks.picker.lsp_references()
     end, "References", { nowait = true })
     map("n", "<leader>rn", vim.lsp.buf.rename, "Rename symbol")
-    map({ "n", "x" }, "<leader>ca", vim.lsp.buf.code_action, "Code action")
-    map("n", "<leader>cA", function()
-      vim.lsp.buf.code_action({ context = { only = { "source" }, diagnostics = {} } })
-    end, "Source action")
-    map("n", "<leader>oi", function()
-      vim.lsp.buf.code_action({ context = { only = { "source.fixAll" }, diagnostics = {} } })
-    end, "Fix all")
+    map({ "n", "x" }, "<leader>ca", actions.menu, "Code action")
+    map("n", "<leader>cA", actions.source_menu, "Source action (whole file)")
+    map("n", "<leader>cu", actions.remove_unused_imports, "Remove unused imports")
+    map("n", "<leader>oi", actions.organize_imports, "Organize imports")
+    map("n", "<leader>of", actions.fix_all, "Fix all")
     map("n", "<leader>li", "<cmd>checkhealth vim.lsp<cr>", "LSP info")
     map("n", "<leader>lr", "<cmd>lsp restart<cr>", "Restart LSP")
 
     if client and client.name == "vtsls" then
-      map("n", "<leader>cM", function()
-        vim.lsp.buf.code_action({
-          context = { only = { "source.addMissingImports.ts" }, diagnostics = {} },
-          apply = true,
-        })
-      end, "Add missing imports")
-      map("n", "<leader>cu", function()
-        vim.lsp.buf.code_action({ context = { only = { "source.removeUnused.ts" }, diagnostics = {} }, apply = true })
-      end, "Remove unused imports")
+      map("n", "<leader>cM", actions.add_missing_imports, "Add missing imports")
       map("n", "<leader>cR", function()
         client:exec_cmd({ command = "typescript.selectTypeScriptVersion", title = "Select TS version" })
       end, "Select TS version")

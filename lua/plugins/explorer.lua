@@ -5,9 +5,18 @@ vim.pack.add({
   gh("stevearc/oil.nvim"),
 })
 
+-- Update imports when a file is renamed or moved in the explorer.
+local function on_rename(ev)
+  Snacks.rename.on_rename_file(ev.source, ev.destination)
+end
+
 -- Sidebar explorer (Cursor: explorer + a/A/d/r/y/x/p/l/h keys) -------------------
 require("neo-tree").setup({
   close_if_last_window = true,
+  event_handlers = {
+    { event = "file_renamed", handler = on_rename },
+    { event = "file_moved", handler = on_rename },
+  },
   popup_border_style = "rounded",
   enable_git_status = true,
   enable_diagnostics = false, -- explorer.decorations.* = false

@@ -36,7 +36,7 @@ require("mason-tool-installer").setup({
     pin("marksman", "2026-02-08"),
     pin("taplo", "0.10.0"),
     pin("prisma-language-server", "31.12.10"),
-    pin("copilot-language-server", "1.549.0"), -- copilot_ls (plugins/ai.lua)
+    pin("copilot-language-server", "1.549.0"), -- run by copilot.vim (plugins/ai.lua)
     -- Formatters / linters (conform + nvim-lint)
     pin("prettierd", "0.29.0"),
     pin("stylua", "v2.5.2"),
@@ -44,7 +44,7 @@ require("mason-tool-installer").setup({
     pin("goimports", "v0.50.0"),
     pin("gofumpt", "v0.12.0"),
     pin("clang-format", "23.1.1"),
-    pin("shellcheck", "v0.11.0"),
+    pin("shellcheck", "v0.11.0"), -- run by bashls
     pin("hadolint", "v2.15.1"),
     pin("golangci-lint", "v2.14.0"),
     pin("markdownlint-cli2", "0.23.3"),

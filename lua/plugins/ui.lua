@@ -31,7 +31,7 @@ vim.keymap.set("n", "<leader>nd", "<cmd>Noice dismiss<cr>", { desc = "Dismiss me
 
 -- Statusline -----------------------------------------------------------------
 -- Copilot gets an icon, not a name.
-local copilot_clients = { copilot_ls = true }
+local copilot_clients = { ["GitHub Copilot"] = true }
 local function lsp_clients()
   local names = vim
     .iter(vim.lsp.get_clients({ bufnr = 0 }))
@@ -143,7 +143,7 @@ wk.add({
   { "<leader>h", group = "hunks" },
   { "<leader>l", group = "lsp" },
   { "<leader>n", group = "notifications" },
-  { "<leader>o", group = "fix" },
+  { "<leader>o", group = "organize / fix" },
   { "<leader>p", group = "plugins" },
   { "<leader>r", group = "rename" },
   { "<leader>s", group = "search" },

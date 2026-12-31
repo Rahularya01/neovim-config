@@ -10,6 +10,17 @@ local function biome_or_web(buf)
   return web
 end
 
+-- Does the project use Prettier: a config file, or prettier installed? Otherwise
+-- saving would restyle code that was never formatted with it.
+local function uses_prettier(buf)
+  local dir = vim.fs.dirname(vim.api.nvim_buf_get_name(buf))
+  return require("conform.formatters.prettierd").cwd(nil, { dirname = dir }) ~= nil
+    or vim.fs.root(dir, function(name, path)
+        return name == "node_modules" and vim.fn.executable(vim.fs.joinpath(path, name, ".bin/prettier")) == 1
+      end)
+      ~= nil
+end
+
 -- ESLint auto-fixes, run synchronously before the formatter so it has the last word.
 local function eslint_fix(buf)
   local client = vim.lsp.get_clients({ bufnr = buf, name = "eslint" })[1]
@@ -23,6 +34,10 @@ local function eslint_fix(buf)
 end
 
 require("conform").setup({
+  formatters = {
+    -- Only run by <leader>cu (config/code_actions.lua), never on save.
+    ruff_unused_imports = { inherit = "ruff_fix", append_args = { "--select=F401" } },
+  },
   formatters_by_ft = {
     lua = { "stylua" },
     javascript = biome_or_web,
@@ -61,6 +76,13 @@ require("conform").setup({
       return
     end
     eslint_fix(buf)
+    local formatters = require("conform").formatters_by_ft[vim.bo[buf].filetype]
+    if type(formatters) == "function" then
+      formatters = formatters(buf)
+    end
+    if formatters == web and not uses_prettier(buf) then
+      return -- <leader>cf still formats on request
+    end
     return { timeout_ms = 1500 }
   end,
 })
